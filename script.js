@@ -94,7 +94,11 @@ async function loadDashboard() {
 
   document.getElementById("welcomeName").textContent =
     profile.display_name;
+const ownerPairing = document.getElementById("ownerPairing");
+const puppyPairing = document.getElementById("puppyPairing");
 
+ownerPairing.hidden = profile.account_type !== "owner";
+puppyPairing.hidden = profile.account_type !== "puppy";
   let balance = 0;
 
   if (profile.account_type === "puppy") {
@@ -152,4 +156,55 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     authSection.hidden = false;
     dashboardSection.hidden = true;
   }
+});
+// Generate a pairing code for owners
+document.getElementById("generateCodeButton").addEventListener("click", async () => {
+  const button = document.getElementById("generateCodeButton");
+  const output = document.getElementById("generatedCode");
+
+  button.disabled = true;
+  output.textContent = "Generating code...";
+
+  const { data, error } = await supabaseClient.rpc("create_pairing_code");
+
+  button.disabled = false;
+
+  if (error) {
+    output.textContent = "Error: " + error.message;
+    return;
+  }
+
+  output.textContent = "Your pairing code: " + data;
+});
+
+// Redeem a pairing code for puppies
+document.getElementById("redeemCodeButton").addEventListener("click", async () => {
+  const button = document.getElementById("redeemCodeButton");
+  const input = document.getElementById("pairingCodeInput");
+  const message = document.getElementById("pairingMessage");
+
+  const code = input.value.trim().toUpperCase();
+
+  if (!code) {
+    message.textContent = "Please enter a pairing code.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Connecting...";
+
+  const { data, error } = await supabaseClient.rpc(
+    "redeem_pairing_code",
+    { p_code: code }
+  );
+
+  button.disabled = false;
+
+  if (error) {
+    message.textContent = "Error: " + error.message;
+    return;
+  }
+
+  message.textContent = "Successfully connected to your owner! 🐾";
+  input.value = "";
 });

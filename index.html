@@ -57,7 +57,30 @@
         <h1>Hey, <span id="welcomeName">there</span>! 🐾</h1>
         <p>Welcome back.</p>
       </div>
+<section id="ownerPairing" class="section" hidden>
+  <h2>🐾 Connect a Puppy</h2>
+  <p>Generate a code to connect a puppy account to yours.</p>
+  <button id="generateCodeButton" type="button">
+    Generate Pairing Code
+  </button>
+  <div id="generatedCode" class="pairing-code"></div>
+</section>
 
+<section id="puppyPairing" class="section" hidden>
+  <h2>🐾 Connect to an Owner</h2>
+  <p>Enter the pairing code provided by your owner.</p>
+  <input
+    id="pairingCodeInput"
+    type="text"
+    placeholder="Enter 16-character code"
+    maxlength="16"
+  >
+  <button id="redeemCodeButton" type="button">
+    Connect Account
+  </button>
+  <div id="pairingMessage"></div>
+</section>
+     
       <div class="points-card">
         <p>YOUR CURRENT BALANCE</p>
         <div class="points"><span id="pointsBalance">0</span> <span>XP</span></div>

@@ -14,11 +14,25 @@ const pointHistoryList = document.getElementById("pointHistoryList");
 const ownerPuppySelect = document.getElementById("ownerPuppySelect");
 const pointReason = document.getElementById("pointReason");
 const pointActionMessage = document.getElementById("pointActionMessage");
+const tasksSection = document.getElementById("tasksSection");
+const ownerTaskControls = document.getElementById("ownerTaskControls");
+const taskPuppySelect = document.getElementById("taskPuppySelect");
+const taskForm = document.getElementById("taskForm");
+const taskTitle = document.getElementById("taskTitle");
+const taskDescription = document.getElementById("taskDescription");
+const taskPoints = document.getElementById("taskPoints");
+const taskList = document.getElementById("taskList");
+const taskManagerMessage = document.getElementById("taskManagerMessage");
+const taskSaveButton = document.getElementById("taskSaveButton");
+const taskCancelEditButton = document.getElementById("taskCancelEditButton");
 
 let currentProfile = null;
 let currentPuppyId = null;
 let connectedPuppies = [];
 let savingPoints = false;
+let editingTaskId = null;
+let currentTasks = [];
+let currentUserId = null;
 
 function showMessage(message) {
   authMessage.textContent = message;
@@ -88,6 +102,157 @@ async function refreshOwnerPuppyData() {
   renderPointHistory(transactions);
 }
 
+async function fetchTasks(puppyId) {
+  const { data, error } = await supabaseClient
+    .from("tasks")
+    .select("id, puppy_id, title, description, points, is_active, is_completed, completed_at, created_at")
+    .eq("puppy_id", puppyId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+function resetTaskForm() {
+  editingTaskId = null;
+  taskForm.reset();
+  taskPoints.value = "0";
+  taskSaveButton.textContent = "Create task";
+  taskCancelEditButton.hidden = true;
+}
+
+function renderTasks(tasks) {
+  taskList.replaceChildren();
+  if (!tasks.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-history";
+    empty.textContent = "No tasks yet.";
+    taskList.appendChild(empty);
+    return;
+  }
+
+  for (const task of tasks) {
+    const card = document.createElement("article");
+    card.className = "task-card" + (task.is_completed ? " task-completed" : "");
+    const top = document.createElement("div");
+    top.className = "task-card-top";
+    const title = document.createElement("h3");
+    title.textContent = task.title;
+    const points = document.createElement("strong");
+    points.className = "task-points";
+    points.textContent = `${task.points} XP`;
+    top.append(title, points);
+    card.appendChild(top);
+
+    if (task.description) {
+      const description = document.createElement("p");
+      description.className = "task-description";
+      description.textContent = task.description;
+      card.appendChild(description);
+    }
+
+    if (task.is_completed) {
+      const status = document.createElement("span");
+      status.className = "task-status completed-status";
+      status.textContent = "✓ Completed";
+      card.appendChild(status);
+      if (task.completed_at) {
+        const date = document.createElement("span");
+        date.className = "history-date task-completed-date";
+        date.textContent = `Completed ${new Date(task.completed_at).toLocaleString()}`;
+        card.appendChild(date);
+      }
+    } else {
+      const status = document.createElement("span");
+      status.className = "task-status active-status";
+      status.textContent = "In progress";
+      card.appendChild(status);
+    }
+
+    if (currentProfile?.account_type === "owner") {
+      const actions = document.createElement("div");
+      actions.className = "task-actions";
+      if (!task.is_completed) {
+        const complete = document.createElement("button");
+        complete.type = "button";
+        complete.className = "task-complete-button";
+        complete.textContent = `Mark complete (+${task.points} XP)`;
+        complete.addEventListener("click", () => completeTask(task));
+        actions.appendChild(complete);
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "secondary-button";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => beginEditTask(task));
+        actions.appendChild(edit);
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger-button";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => deleteTask(task));
+      actions.appendChild(remove);
+      card.appendChild(actions);
+    }
+    taskList.appendChild(card);
+  }
+}
+
+async function refreshTasks() {
+  const puppyId = currentProfile?.account_type === "owner" ? taskPuppySelect.value : currentPuppyId;
+  if (!puppyId) {
+    currentTasks = [];
+    renderTasks([]);
+    return;
+  }
+  taskManagerMessage.textContent = "Loading tasks...";
+  try {
+    currentTasks = await fetchTasks(puppyId);
+    renderTasks(currentTasks);
+    taskManagerMessage.textContent = currentTasks.length ? "Tasks are up to date." : "Create the first task for this puppy.";
+  } catch (error) {
+    taskManagerMessage.textContent = "Couldn't load tasks: " + error.message;
+  }
+}
+
+function beginEditTask(task) {
+  editingTaskId = task.id;
+  taskTitle.value = task.title;
+  taskDescription.value = task.description || "";
+  taskPoints.value = String(task.points);
+  taskSaveButton.textContent = "Save changes";
+  taskCancelEditButton.hidden = false;
+  taskTitle.focus();
+  taskManagerMessage.textContent = "Editing task. Save your changes when ready.";
+}
+
+async function completeTask(task) {
+  if (!confirm(`Mark "${task.title}" complete and award ${task.points} points?`)) return;
+  taskManagerMessage.textContent = "Completing task and awarding points...";
+  const { error } = await supabaseClient.rpc("complete_task", { p_task_id: task.id });
+  if (error) {
+    taskManagerMessage.textContent = "Couldn't complete task: " + error.message;
+    return;
+  }
+  taskManagerMessage.textContent = `Task completed! ${task.points} points awarded.`;
+  await refreshTasks();
+  if (ownerPuppySelect.value === task.puppy_id) {
+    try { await refreshOwnerPuppyData(); } catch (e) { pointActionMessage.textContent = "Task completed; balance refresh failed: " + e.message; }
+  }
+}
+
+async function deleteTask(task) {
+  if (!confirm(`Delete "${task.title}"? This cannot be undone.`)) return;
+  const { error } = await supabaseClient.from("tasks").delete().eq("id", task.id);
+  if (error) {
+    taskManagerMessage.textContent = "Couldn't delete task: " + error.message;
+    return;
+  }
+  if (editingTaskId === task.id) resetTaskForm();
+  taskManagerMessage.textContent = "Task deleted.";
+  await refreshTasks();
+}
+
 async function loadDashboard() {
   const { data: userData, error: userError } = await supabaseClient.auth.getUser();
   if (userError || !userData.user) {
@@ -109,7 +274,9 @@ async function loadDashboard() {
   }
 
   currentProfile = profile;
+  currentUserId = user.id;
   document.getElementById("welcomeName").textContent = profile.display_name;
+  ownerTaskControls.hidden = profile.account_type !== "owner";
   ownerPairing.hidden = profile.account_type !== "owner";
   puppyPairing.hidden = profile.account_type !== "puppy";
   ownerPoints.hidden = profile.account_type !== "owner";
@@ -126,11 +293,13 @@ async function loadDashboard() {
       return;
     }
     currentPuppyId = puppy.id;
+    taskManagerMessage.textContent = "";
     try {
       const transactions = await fetchTransactions(puppy.id);
       const balance = transactions.reduce((total, transaction) => total + transaction.amount, 0);
       setBalance(balance, "YOUR CURRENT BALANCE", "Keep up the great work!");
       renderPointHistory(transactions);
+      await refreshTasks();
     } catch (error) {
       showMessage("Couldn't load point activity: " + error.message);
       return;
@@ -146,6 +315,13 @@ async function loadDashboard() {
     }
     connectedPuppies = puppies || [];
     ownerPuppySelect.replaceChildren();
+    taskPuppySelect.replaceChildren();
+    for (const puppy of connectedPuppies) {
+      const taskOption = document.createElement("option");
+      taskOption.value = puppy.id;
+      taskOption.textContent = puppy.display_name;
+      taskPuppySelect.appendChild(taskOption);
+    }
 
     if (connectedPuppies.length === 0) {
       const option = document.createElement("option");
@@ -155,6 +331,8 @@ async function loadDashboard() {
       setBalance("—", "SELECT A PUPPY", "Connect a puppy account to manage points.");
       renderPointHistory([]);
       pointActionMessage.textContent = "Generate a pairing code above to connect a puppy.";
+      taskManagerMessage.textContent = "Connect a puppy before creating tasks.";
+      renderTasks([]);
     } else {
       for (const puppy of connectedPuppies) {
         const option = document.createElement("option");
@@ -165,6 +343,7 @@ async function loadDashboard() {
       pointActionMessage.textContent = "Choose one star for each point transaction.";
       try {
         await refreshOwnerPuppyData();
+        await refreshTasks();
       } catch (error) {
         showMessage("Couldn't load point activity: " + error.message);
         return;
@@ -274,6 +453,59 @@ document.querySelectorAll(".point-star-button").forEach(button => {
   });
 });
 
+taskPuppySelect.addEventListener("change", async () => {
+  resetTaskForm();
+  await refreshTasks();
+});
+
+taskForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const puppyId = taskPuppySelect.value;
+  const title = taskTitle.value.trim();
+  const description = taskDescription.value.trim();
+  const points = Number(taskPoints.value);
+  if (!puppyId) {
+    taskManagerMessage.textContent = "Connect and select a puppy first.";
+    return;
+  }
+  if (!title) {
+    taskManagerMessage.textContent = "Please enter a task title.";
+    return;
+  }
+  if (!Number.isInteger(points) || points < 0 || points > 100000) {
+    taskManagerMessage.textContent = "Points must be a whole number from 0 to 100,000.";
+    return;
+  }
+
+  taskSaveButton.disabled = true;
+  taskManagerMessage.textContent = editingTaskId ? "Saving changes..." : "Creating task...";
+  const payload = { title, description: description || null, points };
+  let result;
+  if (editingTaskId) {
+    result = await supabaseClient.from("tasks").update(payload).eq("id", editingTaskId);
+  } else {
+    result = await supabaseClient.from("tasks").insert({
+      ...payload,
+      puppy_id: puppyId,
+      created_by: currentUserId
+    });
+  }
+  taskSaveButton.disabled = false;
+  if (result.error) {
+    taskManagerMessage.textContent = "Couldn't save task: " + result.error.message;
+    return;
+  }
+  const wasEditing = Boolean(editingTaskId);
+  resetTaskForm();
+  taskManagerMessage.textContent = wasEditing ? "Task updated." : "Task created.";
+  await refreshTasks();
+});
+
+taskCancelEditButton.addEventListener("click", () => {
+  resetTaskForm();
+  taskManagerMessage.textContent = "Edit cancelled.";
+});
+
 document.getElementById("generateCodeButton").addEventListener("click", async () => {
   const button = document.getElementById("generateCodeButton");
   const output = document.getElementById("generatedCode");
@@ -317,5 +549,8 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     dashboardSection.hidden = true;
     currentProfile = null;
     currentPuppyId = null;
+    currentUserId = null;
+    currentTasks = [];
+    renderTasks([]);
   }
 });

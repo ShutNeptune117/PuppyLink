@@ -96,6 +96,25 @@
         <div id="pointHistoryList" class="history-list"></div>
       </section>
 
+      <section id="tasksSection" class="section">
+        <h2>📋 My Tasks</h2>
+        <p id="tasksIntro">Tasks assigned to this puppy.</p>
+        <div id="ownerTaskControls" hidden>
+          <label for="taskPuppySelect">Puppy</label>
+          <select id="taskPuppySelect"></select>
+          <form id="taskForm" class="task-form">
+            <input id="taskTitle" type="text" maxlength="100" placeholder="Task title" required>
+            <textarea id="taskDescription" maxlength="500" placeholder="Description (optional)" rows="3"></textarea>
+            <label for="taskPoints">Points awarded when completed</label>
+            <input id="taskPoints" type="number" min="0" max="100000" step="1" value="0" required>
+            <button id="taskSaveButton" type="submit">Create task</button>
+            <button id="taskCancelEditButton" type="button" class="secondary-button" hidden>Cancel edit</button>
+          </form>
+          <p id="taskManagerMessage" class="status-message" role="status"></p>
+        </div>
+        <div id="taskList" class="task-list" aria-live="polite"></div>
+      </section>
+
       <section class="section">
         <h2>Quick Access</h2>
         <div class="actions">

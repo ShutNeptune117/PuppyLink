@@ -45,3 +45,25 @@ button:disabled { opacity: .5; cursor: wait; }
 footer { text-align: center; padding: 30px; color: #777386; font-size: 12px; }
 [hidden] { display: none !important; }
 @media (min-width: 480px) { .point-star-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Task management */
+.task-form { display: grid; gap: 8px; margin: 14px 0 8px; }
+.task-form textarea { width: 100%; padding: 14px; border: 1px solid #403b52; border-radius: 10px; background: #171522; color: white; font: inherit; resize: vertical; }
+.task-list { display: grid; gap: 12px; margin-top: 16px; }
+.task-card { background: #242130; border: 1px solid #403b52; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.task-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.task-card h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.task-points { color: #c6b4f2; white-space: nowrap; }
+.task-description { margin: 0; color: #c2bdce; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-status { width: fit-content; border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.active-status { background: #39334b; color: #d2c4ff; }
+.completed-status { background: #244333; color: #9ce4b8; }
+.task-completed { opacity: .82; }
+.task-completed h3 { text-decoration: line-through; }
+.task-completed-date { display: block; }
+.task-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.task-actions button { margin: 0; padding: 12px 8px; font-size: 13px; }
+.task-actions .task-complete-button { grid-column: 1 / -1; background: #397c58; }
+.task-actions .secondary-button, .secondary-button { background: #393449; border: 1px solid #514967; }
+.task-actions .danger-button, .danger-button { background: #713c49; }
+@media (max-width: 380px) { .task-actions { grid-template-columns: 1fr; } .task-actions .task-complete-button { grid-column: auto; } }

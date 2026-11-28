@@ -67,3 +67,20 @@ footer { text-align: center; padding: 30px; color: #777386; font-size: 12px; }
 .task-actions .secondary-button, .secondary-button { background: #393449; border: 1px solid #514967; }
 .task-actions .danger-button, .danger-button { background: #713c49; }
 @media (max-width: 380px) { .task-actions { grid-template-columns: 1fr; } .task-actions .task-complete-button { grid-column: auto; } }
+
+/* Rewards Shop */
+.subsection-title { margin: 28px 0 10px; font-size: 16px; }
+.reward-list, .redemption-list { display: grid; gap: 12px; margin-top: 14px; }
+.reward-card, .redemption-card { background: #242130; border: 1px solid #403b52; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.reward-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.reward-card h3, .redemption-card h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.reward-cost { color: #c6b4f2; white-space: nowrap; }
+.reward-card .task-actions { margin-top: 2px; }
+.reward-request-button { margin-top: 2px; background: #397c58; }
+.redemption-heading { margin-top: 34px; }
+.redemption-status { flex: 0 0 auto; border-radius: 20px; padding: 5px 9px; font-size: 11px; font-weight: 700; background: #39334b; color: #d2c4ff; }
+.status-approved { background: #244333; color: #9ce4b8; }
+.status-rejected { background: #4b2934; color: #ffaaa9; }
+.status-pending { background: #493c25; color: #f2d28c; }
+.status-fulfilled { background: #244333; color: #9ce4b8; }
+.redemption-meta { margin: 0; color: #aaa6b8; font-size: 12px; line-height: 1.4; }

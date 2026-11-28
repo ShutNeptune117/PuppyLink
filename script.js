@@ -26,6 +26,23 @@ const taskManagerMessage = document.getElementById("taskManagerMessage");
 const taskSaveButton = document.getElementById("taskSaveButton");
 const taskCancelEditButton = document.getElementById("taskCancelEditButton");
 
+// Rewards Shop elements
+const rewardsSection = document.getElementById("rewardsSection");
+const ownerRewardControls = document.getElementById("ownerRewardControls");
+const rewardForm = document.getElementById("rewardForm");
+const rewardTitle = document.getElementById("rewardTitle");
+const rewardDescription = document.getElementById("rewardDescription");
+const rewardCost = document.getElementById("rewardCost");
+const rewardSaveButton = document.getElementById("rewardSaveButton");
+const rewardCancelEditButton = document.getElementById("rewardCancelEditButton");
+const rewardManagerMessage = document.getElementById("rewardManagerMessage");
+const ownerRewardList = document.getElementById("ownerRewardList");
+const puppyRewardList = document.getElementById("puppyRewardList");
+const puppyRedemptionHistory = document.getElementById("puppyRedemptionHistory");
+const ownerRedemptionControls = document.getElementById("ownerRedemptionControls");
+const redemptionPuppySelect = document.getElementById("redemptionPuppySelect");
+const ownerRedemptionList = document.getElementById("ownerRedemptionList");
+
 let currentProfile = null;
 let currentPuppyId = null;
 let connectedPuppies = [];
@@ -33,6 +50,9 @@ let savingPoints = false;
 let editingTaskId = null;
 let currentTasks = [];
 let currentUserId = null;
+let editingRewardId = null;
+let currentRewards = [];
+let currentRedemptions = [];
 
 function showMessage(message) {
   authMessage.textContent = message;
@@ -280,6 +300,9 @@ async function loadDashboard() {
   ownerPairing.hidden = profile.account_type !== "owner";
   puppyPairing.hidden = profile.account_type !== "puppy";
   ownerPoints.hidden = profile.account_type !== "owner";
+  ownerRewardControls.hidden = profile.account_type !== "owner";
+  ownerRedemptionControls.hidden = profile.account_type !== "owner";
+  document.getElementById("puppyShopArea").hidden = profile.account_type !== "puppy";
   pointHistory.hidden = false;
 
   if (profile.account_type === "puppy") {
@@ -316,11 +339,16 @@ async function loadDashboard() {
     connectedPuppies = puppies || [];
     ownerPuppySelect.replaceChildren();
     taskPuppySelect.replaceChildren();
+    redemptionPuppySelect.replaceChildren();
     for (const puppy of connectedPuppies) {
       const taskOption = document.createElement("option");
       taskOption.value = puppy.id;
       taskOption.textContent = puppy.display_name;
       taskPuppySelect.appendChild(taskOption);
+      const redemptionOption = document.createElement("option");
+      redemptionOption.value = puppy.id;
+      redemptionOption.textContent = puppy.display_name;
+      redemptionPuppySelect.appendChild(redemptionOption);
     }
 
     if (connectedPuppies.length === 0) {
@@ -332,6 +360,7 @@ async function loadDashboard() {
       renderPointHistory([]);
       pointActionMessage.textContent = "Generate a pairing code above to connect a puppy.";
       taskManagerMessage.textContent = "Connect a puppy before creating tasks.";
+      rewardManagerMessage.textContent = "You can set up your shared shop now. Connect a puppy to receive requests.";
       renderTasks([]);
     } else {
       for (const puppy of connectedPuppies) {
@@ -349,6 +378,12 @@ async function loadDashboard() {
         return;
       }
     }
+  }
+
+  try {
+    await refreshRewards();
+  } catch (error) {
+    rewardManagerMessage.textContent = "Couldn't load the Rewards Shop: " + error.message;
   }
 
   authSection.hidden = true;
@@ -542,6 +577,311 @@ document.getElementById("redeemCodeButton").addEventListener("click", async () =
   await loadDashboard();
 });
 
+/* ---------------- Rewards Shop ---------------- */
+
+function resetRewardForm() {
+  editingRewardId = null;
+  rewardForm.reset();
+  rewardSaveButton.textContent = "Add reward";
+  rewardCancelEditButton.hidden = true;
+}
+
+function makeRewardCard(reward, ownerMode) {
+  const card = document.createElement("article");
+  card.className = "reward-card";
+  const top = document.createElement("div");
+  top.className = "reward-card-top";
+  const title = document.createElement("h3");
+  title.textContent = reward.title;
+  const cost = document.createElement("strong");
+  cost.className = "reward-cost";
+  cost.textContent = `${reward.cost} XP`;
+  top.append(title, cost);
+  card.appendChild(top);
+
+  if (reward.description) {
+    const description = document.createElement("p");
+    description.className = "task-description";
+    description.textContent = reward.description;
+    card.appendChild(description);
+  }
+
+  if (ownerMode) {
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "secondary-button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => beginEditReward(reward));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger-button";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => removeReward(reward));
+    actions.append(edit, remove);
+    card.appendChild(actions);
+  } else {
+    const request = document.createElement("button");
+    request.type = "button";
+    request.className = "reward-request-button";
+    request.textContent = "Request redemption";
+    request.addEventListener("click", () => requestReward(reward));
+    card.appendChild(request);
+  }
+  return card;
+}
+
+function beginEditReward(reward) {
+  editingRewardId = reward.id;
+  rewardTitle.value = reward.title;
+  rewardDescription.value = reward.description || "";
+  rewardCost.value = String(reward.cost);
+  rewardSaveButton.textContent = "Save changes";
+  rewardCancelEditButton.hidden = false;
+  rewardTitle.focus();
+  rewardManagerMessage.textContent = "Editing reward. Save your changes when ready.";
+}
+
+async function removeReward(reward) {
+  if (!confirm(`Remove "${reward.title}" from the shop? Existing redemption history will be kept.`)) return;
+  // Archive rather than hard-delete so old redemption history and foreign keys remain intact.
+  const { error } = await supabaseClient
+    .from("rewards")
+    .update({ is_active: false })
+    .eq("id", reward.id);
+  if (error) {
+    rewardManagerMessage.textContent = "Couldn't remove reward: " + error.message;
+    return;
+  }
+  if (editingRewardId === reward.id) resetRewardForm();
+  rewardManagerMessage.textContent = "Reward removed from the shop. Past requests are preserved.";
+  await refreshRewards();
+}
+
+async function fetchOwnerRewards() {
+  const { data, error } = await supabaseClient
+    .from("rewards")
+    .select("id, owner_id, title, description, cost, is_active, created_at")
+    .eq("owner_id", currentUserId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchPuppyRewards() {
+  const { data, error } = await supabaseClient
+    .from("rewards")
+    .select("id, owner_id, title, description, cost, is_active, created_at")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchRedemptions(puppyId) {
+  if (!puppyId) return [];
+  const { data, error } = await supabaseClient
+    .from("redemptions")
+    .select("id, reward_id, puppy_id, requested_by, status, requested_at, reward:rewards(title, cost)")
+    .eq("puppy_id", puppyId)
+    .order("requested_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+function renderOwnerRewards(rewards) {
+  ownerRewardList.replaceChildren();
+  if (!rewards.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-history";
+    empty.textContent = "Your shop is empty. Add your first reward above.";
+    ownerRewardList.appendChild(empty);
+    return;
+  }
+  rewards.forEach(reward => ownerRewardList.appendChild(makeRewardCard(reward, true)));
+}
+
+function renderPuppyRewards(rewards) {
+  puppyRewardList.replaceChildren();
+  if (!rewards.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-history";
+    empty.textContent = "There aren't any rewards in the shop yet.";
+    puppyRewardList.appendChild(empty);
+    return;
+  }
+  rewards.forEach(reward => puppyRewardList.appendChild(makeRewardCard(reward, false)));
+}
+
+function renderRedemptionHistory(redemptions, target, ownerMode) {
+  target.replaceChildren();
+  if (!redemptions.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-history";
+    empty.textContent = "No redemption requests yet.";
+    target.appendChild(empty);
+    return;
+  }
+
+  for (const redemption of redemptions) {
+    const card = document.createElement("article");
+    card.className = "redemption-card";
+    const top = document.createElement("div");
+    top.className = "task-card-top";
+    const title = document.createElement("h3");
+    title.textContent = redemption.reward?.title || "Reward";
+    const status = document.createElement("span");
+    status.className = "redemption-status status-" + redemption.status;
+    status.textContent = redemption.status.charAt(0).toUpperCase() + redemption.status.slice(1);
+    top.append(title, status);
+    card.appendChild(top);
+
+    const cost = document.createElement("p");
+    cost.className = "redemption-meta";
+    cost.textContent = `${redemption.reward?.cost ?? "—"} XP · Requested ${new Date(redemption.requested_at).toLocaleString()}`;
+    card.appendChild(cost);
+
+    if (ownerMode && redemption.status === "pending") {
+      const actions = document.createElement("div");
+      actions.className = "task-actions";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "task-complete-button";
+      approve.textContent = "Approve & deduct points";
+      approve.addEventListener("click", () => decideRedemption(redemption, "approve"));
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "danger-button";
+      reject.textContent = "Reject";
+      reject.addEventListener("click", () => decideRedemption(redemption, "reject"));
+      actions.append(approve, reject);
+      card.appendChild(actions);
+    }
+    target.appendChild(card);
+  }
+}
+
+async function refreshRewards() {
+  rewardManagerMessage.textContent = "Loading Rewards Shop...";
+  if (currentProfile?.account_type === "owner") {
+    currentRewards = await fetchOwnerRewards();
+    renderOwnerRewards(currentRewards);
+    const puppyId = redemptionPuppySelect.value || connectedPuppies[0]?.id || "";
+    if (puppyId && !redemptionPuppySelect.value) redemptionPuppySelect.value = puppyId;
+    currentRedemptions = await fetchRedemptions(puppyId);
+    renderRedemptionHistory(currentRedemptions, ownerRedemptionList, true);
+    rewardManagerMessage.textContent = "Your shared shop is available to all connected puppies.";
+  } else if (currentProfile?.account_type === "puppy") {
+    currentRewards = await fetchPuppyRewards();
+    renderPuppyRewards(currentRewards);
+    currentRedemptions = await fetchRedemptions(currentPuppyId);
+    renderRedemptionHistory(currentRedemptions, puppyRedemptionHistory, false);
+    rewardManagerMessage.textContent = "Requests and their status are shown in your personal history.";
+  }
+}
+
+async function requestReward(reward) {
+  if (!currentPuppyId) {
+    rewardManagerMessage.textContent = "Your puppy account isn't ready yet.";
+    return;
+  }
+  if (!confirm(`Request "${reward.title}" for ${reward.cost} XP? Your points are only deducted if the owner approves.`)) return;
+  rewardManagerMessage.textContent = "Sending redemption request...";
+  const { error } = await supabaseClient.from("redemptions").insert({
+    reward_id: reward.id,
+    puppy_id: currentPuppyId,
+    requested_by: currentUserId,
+    status: "pending"
+  });
+  if (error) {
+    rewardManagerMessage.textContent = "Couldn't request reward: " + error.message;
+    return;
+  }
+  rewardManagerMessage.textContent = "Request sent! Your owner can now review it.";
+  await refreshRewards();
+}
+
+async function decideRedemption(redemption, decision) {
+  const verb = decision === "approve" ? "approve this request and deduct its points" : "reject this request";
+  if (!confirm(`Are you sure you want to ${verb}?`)) return;
+  rewardManagerMessage.textContent = decision === "approve" ? "Approving request..." : "Rejecting request...";
+  const functionName = decision === "approve" ? "approve_redemption" : "reject_redemption";
+  const { error } = await supabaseClient.rpc(functionName, { p_redemption_id: redemption.id });
+  if (error) {
+    rewardManagerMessage.textContent = "Couldn't process request: " + error.message;
+    return;
+  }
+  rewardManagerMessage.textContent = decision === "approve"
+    ? "Request approved and points deducted."
+    : "Request rejected. No points were deducted.";
+  await refreshRewards();
+  if (ownerPuppySelect.value === redemption.puppy_id) {
+    try { await refreshOwnerPuppyData(); } catch (e) {
+      rewardManagerMessage.textContent += " Balance refresh failed: " + e.message;
+    }
+  }
+}
+
+rewardForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const title = rewardTitle.value.trim();
+  const description = rewardDescription.value.trim();
+  const cost = Number(rewardCost.value);
+  if (!title) {
+    rewardManagerMessage.textContent = "Please enter a reward name.";
+    return;
+  }
+  if (!Number.isInteger(cost) || cost <= 0 || cost > 1000000) {
+    rewardManagerMessage.textContent = "Cost must be a whole number from 1 to 1,000,000.";
+    return;
+  }
+
+  rewardSaveButton.disabled = true;
+  rewardManagerMessage.textContent = editingRewardId ? "Saving reward..." : "Adding reward...";
+  let result;
+  if (editingRewardId) {
+    result = await supabaseClient.from("rewards").update({
+      title, description: description || null, cost
+    }).eq("id", editingRewardId);
+  } else {
+    result = await supabaseClient.from("rewards").insert({
+      owner_id: currentUserId,
+      created_by: currentUserId,
+      puppy_id: null,
+      title,
+      description: description || null,
+      cost,
+      is_active: true
+    });
+  }
+  rewardSaveButton.disabled = false;
+  if (result.error) {
+    rewardManagerMessage.textContent = "Couldn't save reward: " + result.error.message;
+    return;
+  }
+  const wasEditing = Boolean(editingRewardId);
+  resetRewardForm();
+  rewardManagerMessage.textContent = wasEditing ? "Reward updated." : "Reward added to the shared shop.";
+  await refreshRewards();
+});
+
+rewardCancelEditButton.addEventListener("click", () => {
+  resetRewardForm();
+  rewardManagerMessage.textContent = "Edit cancelled.";
+});
+
+redemptionPuppySelect.addEventListener("change", async () => {
+  try {
+    const list = await fetchRedemptions(redemptionPuppySelect.value);
+    currentRedemptions = list;
+    renderRedemptionHistory(list, ownerRedemptionList, true);
+  } catch (error) {
+    rewardManagerMessage.textContent = "Couldn't load requests: " + error.message;
+  }
+});
+
 supabaseClient.auth.onAuthStateChange((event, session) => {
   if (session) loadDashboard();
   else {
@@ -551,6 +891,12 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     currentPuppyId = null;
     currentUserId = null;
     currentTasks = [];
+    currentRewards = [];
+    currentRedemptions = [];
     renderTasks([]);
+    ownerRewardList.replaceChildren();
+    puppyRewardList.replaceChildren();
+    ownerRedemptionList.replaceChildren();
+    puppyRedemptionHistory.replaceChildren();
   }
 });

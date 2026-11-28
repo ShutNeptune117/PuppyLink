@@ -8,11 +8,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-  <header>
-    <div class="logo">🐾 PuppyLink</div>
-  </header>
-
+  <header><div class="logo">🐾 PuppyLink</div></header>
   <main>
     <section id="authSection">
       <div class="welcome">
@@ -20,34 +16,26 @@
         <h1>Your space. Your progress. 🐾</h1>
         <p>Connect, earn points, and unlock rewards.</p>
       </div>
-
       <div class="auth-card">
         <h2>Create an account</h2>
-
         <form id="signupForm">
           <input id="signupName" type="text" placeholder="Your name" required>
           <input id="signupEmail" type="email" placeholder="Email address" required>
           <input id="signupPassword" type="password" placeholder="Password" required>
-
           <select id="signupAccountType" required>
             <option value="owner">Owner</option>
             <option value="puppy">Puppy</option>
           </select>
-
           <button type="submit">Create account</button>
         </form>
-
         <div class="divider"></div>
-
         <h2>Already have an account?</h2>
-
         <form id="loginForm">
           <input id="loginEmail" type="email" placeholder="Email address" required>
           <input id="loginPassword" type="password" placeholder="Password" required>
           <button type="submit">Log in</button>
         </form>
-
-        <p id="authMessage"></p>
+        <p id="authMessage" role="status"></p>
       </div>
     </section>
 
@@ -57,35 +45,56 @@
         <h1>Hey, <span id="welcomeName">there</span>! 🐾</h1>
         <p>Welcome back.</p>
       </div>
-<section id="ownerPairing" class="section" hidden>
-  <h2>🐾 Connect a Puppy</h2>
-  <p>Generate a code to connect a puppy account to yours.</p>
-  <button id="generateCodeButton" type="button">
-    Generate Pairing Code
-  </button>
-  <div id="generatedCode" class="pairing-code"></div>
-</section>
 
-<section id="puppyPairing" class="section" hidden>
-  <h2>🐾 Connect to an Owner</h2>
-  <p>Enter the pairing code provided by your owner.</p>
-  <input
-    id="pairingCodeInput"
-    type="text"
-    placeholder="Enter 16-character code"
-    maxlength="16"
-  >
-  <button id="redeemCodeButton" type="button">
-    Connect Account
-  </button>
-  <div id="pairingMessage"></div>
-</section>
-     
+      <section id="ownerPairing" class="section" hidden>
+        <h2>🐾 Connect a Puppy</h2>
+        <p>Generate a code to connect a puppy account to yours.</p>
+        <button id="generateCodeButton" type="button">Generate Pairing Code</button>
+        <div id="generatedCode" class="pairing-code" role="status"></div>
+      </section>
+
+      <section id="puppyPairing" class="section" hidden>
+        <h2>🐾 Connect to an Owner</h2>
+        <p>Enter the pairing code provided by your owner.</p>
+        <input id="pairingCodeInput" type="text" placeholder="Enter 16-character code" maxlength="16" autocomplete="off">
+        <button id="redeemCodeButton" type="button">Connect Account</button>
+        <div id="pairingMessage" role="status"></div>
+      </section>
+
       <div class="points-card">
-        <p>YOUR CURRENT BALANCE</p>
+        <p id="balanceHeading">YOUR CURRENT BALANCE</p>
         <div class="points"><span id="pointsBalance">0</span> <span>XP</span></div>
-        <p>Keep up the great work!</p>
+        <p id="balanceSubtext">Keep up the great work!</p>
       </div>
+
+      <section id="ownerPoints" class="section" hidden>
+        <h2>⭐ Award or Deduct Points</h2>
+        <p>Choose a connected puppy, enter a reason, then tap exactly one star.</p>
+        <label for="ownerPuppySelect">Puppy account</label>
+        <select id="ownerPuppySelect"></select>
+        <label for="pointReason">Reason for this point change</label>
+        <input id="pointReason" type="text" maxlength="160" placeholder="Example: Finished homework" autocomplete="off">
+        <p class="star-group-label">Add points</p>
+        <div class="point-star-grid positive-stars">
+          <button class="point-star-button" type="button" data-amount="1" aria-label="Award 1 point"><img src="assets/plus-1.jpeg" alt="Plus 1 point star"></button>
+          <button class="point-star-button" type="button" data-amount="10" aria-label="Award 10 points"><img src="assets/plus-10.jpeg" alt="Plus 10 points star"></button>
+          <button class="point-star-button" type="button" data-amount="50" aria-label="Award 50 points"><img src="assets/plus-50.jpeg" alt="Plus 50 points star"></button>
+          <button class="point-star-button" type="button" data-amount="100" aria-label="Award 100 points"><img src="assets/plus-100.jpeg" alt="Plus 100 points star"></button>
+        </div>
+        <p class="star-group-label deduction-label">Deduct points</p>
+        <div class="point-star-grid negative-stars">
+          <button class="point-star-button" type="button" data-amount="-1" aria-label="Deduct 1 point"><img src="assets/minus-1.jpeg" alt="Minus 1 point star"></button>
+          <button class="point-star-button" type="button" data-amount="-10" aria-label="Deduct 10 points"><img src="assets/minus-10.jpeg" alt="Minus 10 points star"></button>
+          <button class="point-star-button" type="button" data-amount="-50" aria-label="Deduct 50 points"><img src="assets/minus-50.jpeg" alt="Minus 50 points star"></button>
+          <button class="point-star-button" type="button" data-amount="-100" aria-label="Deduct 100 points"><img src="assets/minus-100.jpeg" alt="Minus 100 points star"></button>
+        </div>
+        <p id="pointActionMessage" class="status-message" role="status"></p>
+      </section>
+
+      <section id="pointHistory" class="section" hidden>
+        <h2>📈 Recent Point Activity</h2>
+        <div id="pointHistoryList" class="history-list"></div>
+      </section>
 
       <section class="section">
         <h2>Quick Access</h2>
@@ -96,13 +105,10 @@
           <button type="button">⚙️ Settings</button>
         </div>
       </section>
-
       <button id="signOutButton" type="button">Sign out</button>
     </section>
   </main>
-
   <footer>PuppyLink © 2026</footer>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>

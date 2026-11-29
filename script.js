@@ -83,9 +83,14 @@ function renderPointHistory(transactions) {
     const reason = document.createElement("strong");
     reason.textContent = transaction.reason;
     const date = document.createElement("span");
-    date.className = "history-date";
-    date.textContent = new Date(transaction.created_at).toLocaleString();
-    details.append(reason, date);
+date.className = "history-date";
+date.textContent = new Date(transaction.created_at).toLocaleString();
+
+const owner = document.createElement("span");
+owner.className = "history-date";
+owner.textContent = `Given by: ${transaction.ownerName || "Unknown owner"}`;
+
+details.append(reason, date, owner);
 
     const amount = document.createElement("strong");
     amount.className = transaction.amount > 0 ? "history-amount positive" : "history-amount negative";

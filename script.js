@@ -98,11 +98,45 @@ function renderPointHistory(transactions) {
 async function fetchTransactions(puppyId) {
   const { data, error } = await supabaseClient
     .from("point_transactions")
-    .select("id, amount, reason, created_at")
+    .select(`
+      id,
+      amount,
+      reason,
+      created_at,
+      created_by
+    `)
     .eq("puppy_id", puppyId)
     .order("created_at", { ascending: false });
+
   if (error) throw error;
-  return data || [];
+
+  const transactions = data || [];
+
+  const ownerIds = [
+    ...new Set(
+      transactions
+        .map(transaction => transaction.created_by)
+        .filter(Boolean)
+    )
+  ];
+
+  if (ownerIds.length === 0) return transactions;
+
+  const { data: owners, error: ownerError } = await supabaseClient
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", ownerIds);
+
+  if (ownerError) throw ownerError;
+
+  const ownerNames = new Map(
+    (owners || []).map(owner => [owner.id, owner.display_name])
+  );
+
+  return transactions.map(transaction => ({
+    ...transaction,
+    ownerName: ownerNames.get(transaction.created_by) || "Unknown owner"
+  }));
 }
 
 async function refreshOwnerPuppyData() {

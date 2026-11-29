@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -77,36 +78,27 @@
         <p class="star-group-label">Add points</p>
         <div class="point-star-grid positive-stars">
           <button class="point-star-button" type="button" data-amount="1" aria-label="Award 1 point"><img src="assets/plus-1.jpeg" alt="Plus 1 point star"></button>
-          <button class="point-star-button" type="button" data-amount="10" aria-label="Award 10 points"><img src="assets/plus-10.jpeg" alt="Plus 10 points star"></button>
-          <button class="point-star-button" type="button" data-amount="50" aria-label="Award 50 points"><img src="assets/plus-50.jpeg" alt="Plus 50 points star"></button>
-          <button class="point-star-button" type="button" data-amount="100" aria-label="Award 100 points"><img src="assets/plus-100.jpeg" alt="Plus 100 points star"></button>
+          <button class="point-star-button" type="button" data-amount="10" aria-label="Award 10 points"><img src="assets/plus-10.jpeg" alt="Plus 10 point star"></button>
+          <button class="point-star-button" type="button" data-amount="50" aria-label="Award 50 points"><img src="assets/plus-50.jpeg" alt="Plus 50 point star"></button>
+          <button class="point-star-button" type="button" data-amount="100" aria-label="Award 100 points"><img src="assets/plus-100.jpeg" alt="Plus 100 point star"></button>
         </div>
         <p class="star-group-label deduction-label">Deduct points</p>
         <div class="point-star-grid negative-stars">
           <button class="point-star-button" type="button" data-amount="-1" aria-label="Deduct 1 point"><img src="assets/minus-1.jpeg" alt="Minus 1 point star"></button>
-          <button class="point-star-button" type="button" data-amount="-10" aria-label="Deduct 10 points"><img src="assets/minus-10.jpeg" alt="Minus 10 points star"></button>
-          <button class="point-star-button" type="button" data-amount="-50" aria-label="Deduct 50 points"><img src="assets/minus-50.jpeg" alt="Minus 50 points star"></button>
-          <button class="point-star-button" type="button" data-amount="-100" aria-label="Deduct 100 points"><img src="assets/minus-100.jpeg" alt="Minus 100 points star"></button>
+          <button class="point-star-button" type="button" data-amount="-10" aria-label="Deduct 10 points"><img src="assets/minus-10.jpeg" alt="Minus 10 point star"></button>
+          <button class="point-star-button" type="button" data-amount="-50" aria-label="Deduct 50 points"><img src="assets/minus-50.jpeg" alt="Minus 50 point star"></button>
+          <button class="point-star-button" type="button" data-amount="-100" aria-label="Deduct 100 points"><img src="assets/minus-100.jpeg" alt="Minus 100 point star"></button>
         </div>
         <p id="pointActionMessage" class="status-message" role="status"></p>
       </section>
 
       <section id="pointHistory" class="section" hidden>
-  <h2>📈 Recent Point Activity</h2>
-  <div id="pointHistoryList" class="history-list"></div>
-  <button id="viewFullHistoryButton" type="button" class="secondary-button">
-    View Full History
-  </button>
-</section>
-
-<section id="fullHistorySection" class="section" hidden>
-  <button id="backToDashboardButton" type="button" class="secondary-button">
-    ← Back to Dashboard
-  </button>
-  <h2>📜 Full Point History</h2>
-  <p>All point transactions, newest first.</p>
-  <div id="fullHistoryList" class="history-list"></div>
-</section>
+        <h2>📈 Recent Point Activity</h2>
+        <div id="pointHistoryList" class="history-list"></div>
+        <button id="viewFullHistoryButton" type="button" class="secondary-button">
+          View Full History
+        </button>
+      </section>
 
       <section id="tasksSection" class="section">
         <h2>📋 My Tasks</h2>
@@ -171,6 +163,15 @@
         </div>
       </section>
       <button id="signOutButton" type="button">Sign out</button>
+    </section>
+
+    <section id="fullHistorySection" class="section" hidden>
+      <button id="backToDashboardButton" type="button" class="secondary-button">
+        ← Back to Dashboard
+      </button>
+      <h2>📜 Full Point History</h2>
+      <p>All point transactions, newest first.</p>
+      <div id="fullHistoryList" class="history-list"></div>
     </section>
   </main>
   <footer>PuppyLink © 2026</footer>

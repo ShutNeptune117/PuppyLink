@@ -519,7 +519,40 @@ ownerPuppySelect.addEventListener("change", async () => {
     pointActionMessage.textContent = "Couldn't load activity: " + error.message;
   }
 });
+viewFullHistoryButton.addEventListener("click", async () => {
+  const puppyId = currentProfile?.account_type === "owner"
+    ? ownerPuppySelect.value
+    : currentPuppyId;
 
+  if (!puppyId) {
+    alert("Connect and select a puppy first.");
+    return;
+  }
+
+  viewFullHistoryButton.disabled = true;
+  viewFullHistoryButton.textContent = "Loading...";
+
+  try {
+    const transactions = await fetchTransactions(puppyId);
+
+    renderPointHistory(transactions, fullHistoryList, null);
+
+    dashboardSection.hidden = true;
+    fullHistorySection.hidden = false;
+    fullHistorySection.scrollIntoView({ behavior: "smooth" });
+  } catch (error) {
+    alert("Couldn't load full history: " + error.message);
+  } finally {
+    viewFullHistoryButton.disabled = false;
+    viewFullHistoryButton.textContent = "View Full History";
+  }
+});
+
+backToDashboardButton.addEventListener("click", () => {
+  fullHistorySection.hidden = true;
+  dashboardSection.hidden = false;
+  dashboardSection.scrollIntoView({ behavior: "smooth" });
+});
 // One tap = exactly one transaction, using the amount printed on that star.
 document.querySelectorAll(".point-star-button").forEach(button => {
   button.addEventListener("click", async () => {

@@ -115,31 +115,6 @@ function renderPointHistory(transactions, target = pointHistoryList, limit = 5) 
   }
 }
 
-  for (const transaction of transactions) {
-    const item = document.createElement("article");
-    item.className = "history-item";
-    const details = document.createElement("div");
-    details.className = "history-details";
-    const reason = document.createElement("strong");
-    reason.textContent = transaction.reason;
-    const date = document.createElement("span");
-date.className = "history-date";
-date.textContent = new Date(transaction.created_at).toLocaleString();
-
-const owner = document.createElement("span");
-owner.className = "history-date";
-owner.textContent = `Given by: ${transaction.ownerName || "Unknown owner"}`;
-
-details.append(reason, date, owner);
-
-    const amount = document.createElement("strong");
-    amount.className = transaction.amount > 0 ? "history-amount positive" : "history-amount negative";
-    amount.textContent = `${transaction.amount > 0 ? "+" : ""}${transaction.amount} XP`;
-    item.append(details, amount);
-    pointHistoryList.appendChild(item);
-  }
-}
-
 async function fetchTransactions(puppyId) {
   const { data, error } = await supabaseClient
     .from("point_transactions")
